@@ -96,6 +96,17 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 // and asp/func/dynamOD.asp for legacy-favorites playback. We dispatch
 // accordingly.
 func (s *Server) handleSetupApp(w http.ResponseWriter, r *http.Request) {
+	// vTuner login handshake. Receivers open the Internet Radio menu with
+	// ?token=0 and expect an <EncryptedToken> grant before they will render any
+	// directory at all - answering that request with a ListOfItems makes the
+	// firmware show an empty menu and retry forever. YCast (the reference
+	// implementation) hands back a zero token; the value is never checked
+	// afterwards, so a fixed all-zero grant is enough.
+	if r.URL.Query().Get("token") == "0" {
+		w.Header().Set("Content-Type", "text/xml; charset=utf-8")
+		_, _ = io.WriteString(w, "<EncryptedToken>0000000000000000</EncryptedToken>")
+		return
+	}
 	if strings.Contains(r.URL.Path, "/asp/func/dynamOD.asp") {
 		s.handleLegacyPlay(w, r)
 		return
